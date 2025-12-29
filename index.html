@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>РПС Клэш - Камень Ножницы Бумага</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Russo+One&family=Nunito:wght@600;800&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+        
+        .game-container {
+            position: relative;
+            width: 420px;
+            height: 720px;
+            background: linear-gradient(180deg, #4a3728 0%, #3d5a3d 30%, #2d4a2d 70%, #4a3728 100%);
+            border-radius: 20px;
+            box-shadow: 0 0 60px rgba(0, 0, 0, 0.7), inset 0 0 100px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            border: 4px solid #2a1f15;
+        }
+        
+        /* Арена с текстурой травы */
+        .arena {
+            position: relative;
+            width: 100%;
+            height: 520px;
+            background: 
+                url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E"),
+                linear-gradient(180deg, 
+                    #8B4513 0%, #8B4513 15%,
+                    #228B22 15%, #2d5a2d 50%,
+                    #2d5a2d 50%, #228B22 85%,
+                    #8B4513 85%, #8B4513 100%
+                );
+            overflow: hidden;
+        }
+        
+        /* Дорожки */
+        .path {
+            position: absolute;
+            top: 15%;
+            bottom: 15%;
+            width: 70px;
+            background: linear-gradient(90deg, 
+                rgba(139, 90, 43, 0.3),
+                rgba(160, 120, 60, 0.5),
+                rgba(139, 90, 43, 0.3)
+            );
+            border-left: 2px solid rgba(100, 60, 20, 0.3);
+            border-right: 2px solid rgba(100, 60, 20, 0.3);
+        }
+        
+        .path.left { left: 60px; }
+        .path.right { right: 60px; }
+        
+        /* Река в центре */
+        .river {
+            position: absolute;
+            top: 47%;
+            left: 0;
+            right: 0;
+            height: 30px;
+            background: linear-gradient(180deg, 
+                #1a5276 0%,
+                #2980b9 30%,
+                #5dade2 50%,
+                #2980b9 70%,
+                #1a5276 100%
+            );
+            box-shadow: 
+                inset 0 3px 10px rgba(0, 0, 0, 0.3),
+                inset 0 -3px 10px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+        
+        .river::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 300%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                90deg,
+                transparent,
+                rgba(255, 255, 255, 0.1) 10px,
+                transparent 20px
+            );
+            animation: riverFlow 3s linear infinite;
+        }
+        
+        @keyframes riverFlow {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(33.33%); }
+        }
+        
+        /* Мосты */
+        .bridge {
+            position: absolute;
+            top: 45%;
+            width: 80px;
+            height: 40px;
+            background: linear-gradient(180deg, #8B7355, #6B5344, #5a4535);
+            border: 3px solid #4a3525;
+            border-radius: 5px;
+            z-index: 5;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4);
+        }
+        
+        .bridge::before {
+            content: '';
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            right: 5px;
+            bottom: 5px;
+            background: repeating-linear-gradient(
+                90deg,
+                #6B5344,
+                #6B5344 10px,
+                #5a4535 10px,
+                #5a4535 12px
+            );
+            border-radius: 2px;
+        }
+        
+        .bridge.left { left: 55px; }
+        .bridge.right { right: 55px; }
+        
+        /* Башни */
+        .tower {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 10;
+        }
+        
+        .tower-structure {
+            width: 80px;
+            height: 90px;
+            position: relative;
+        }
+        
+        /* Основание башни */
+        .tower-base {
+            position: absolute;
+            bottom: 0;
+            left: 5px;
+            right: 5px;
+            height: 50px;
+            background: linear-gradient(180deg, #7f8c8d, #5d6d7e, #4a5568);
+            border-radius: 5px;
+            border: 3px solid #34495e;
+            box-shadow: 
+                inset 0 -10px 20px rgba(0, 0, 0, 0.3),
+                0 5px 20px rgba(0, 0, 0, 0.5);
+        }
+        
+        .tower-base::before {
+            content: '';
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 25px;
+            background: linear-gradient(180deg, #2c3e50, #1a252f);
+            border-radius: 10px 10px 0 0;
+            border: 2px solid #1a252f;
+        }
+        
+        /* Крыша башни */
+        .tower-roof {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 45px;
+            background: linear-gradient(180deg, #c0392b, #96281b);
+            clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+            border-radius: 5px 5px 0 0;
+        }
+        
+        .tower-roof::before {
+            content: '';
+            position: absolute;
+            top: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 10px;
+            height: 15px;
+            background: linear-gradient(180deg, #f1c40f, #d4ac0d);
+            border-radius: 2px;
+        }
+        
+        .tower.enemy { top: 10px; }
+        .tower.enemy .tower-roof {
+            background: linear-gradient(180deg, #8e44ad, #6c3483);
+        }
+        
+        .tower.player { bottom: 5px; }
+        .tower.player .tower-roof {
+            background: linear-gradient(180deg, #3498db, #2471a3);
+        }
+        
+        .tower-hp {
+            position: absolute;
+            bottom: -18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 70px;
+            height: 10px;
+            background: #1a1a1a;
+            border-radius: 5px;
+            overflow: hidden;
+            border: 2px solid #333;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+        }
+        
+        .tower-hp-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #27ae60, #2ecc71);
+            transition: width 0.3s;
+            box-shadow: inset 0 -2px 5px rgba(0, 0, 0, 0.2);
+        }
+        
+        .tower.enemy .tower-hp-fill {
+            background: linear-gradient(90deg, #e74c3c, #c0392b);
+        }
+        
+        /* Юниты - реалистичные воины */
+        .unit {
+            position: absolute;
+            width: 50px;
+            height: 60px;
+            z-index: 20;
+            transition: transform 0.05s;
+        }
+        
+        .unit-body {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+        
+        /* Голова */
+        .unit-head {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 2px solid rgba(0, 0, 0, 0.3);
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+        }
+        
+        /* Тело */
+        .unit-torso {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 28px;
+            height: 25px;
+            border-radius: 8px 8px 5px 5px;
+            border: 2px solid rgba(0, 0, 0, 0.3);
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        /* Ноги */
+        .unit-legs {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 24px;
+            height: 18px;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .unit-leg {
+            width: 10px;
+            height: 18px;
+            background: #5d4e37;
+            border-radius: 3px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+        
+        /* Оружие/символ */
+        .unit-weapon {
+            position: absolute;
+            top: 15px;
+            right: 0;
+            font-size: 20px;
+            filter: drop-shadow(2px 2px 3px rgba(0, 0, 0, 0.5));
+        }
+        
+        /* Камень - серый тяжёлый воин */
+        .unit.rock .unit-head {
+            background: linear-gradient(145deg, #7f8c8d, #5d6d7e);
+        }
+        .unit.rock .unit-torso {
+            background: linear-gradient(145deg, #95a5a6, #7f8c8d);
+        }
+        .unit.rock .unit-weapon::after {
+            content: '🪨';
+        }
+        
+        /* Ножницы - красный быстрый воин */
+        .unit.scissors .unit-head {
+            background: linear-gradient(145deg, #e74c3c, #c0392b);
+        }
+        .unit.scissors .unit-torso {
+            background: linear-gradient(145deg, #ec7063, #e74c3c);
+        }
+        .unit.scissors .unit-weapon::after {
+            content: '✂️';
+        }
+        
+        /* Бумага - жёлтый маг */
+        .unit.paper .unit-head {
+            background: linear-gradient(145deg, #f1c40f, #d4ac0d);
+        }
+        .unit.paper .unit-torso {
+            background: linear-gradient(145deg, #f4d03f, #f1c40f);
+        }
+        .unit.paper .unit-weapon::after {
+            content: '📜';
+        }
+        
+        /* Цвета команд */
+        .unit.player .unit-torso {
+            border-color: #3498db;
+            box-shadow: 0 0 10px rgba(52, 152, 219, 0.5), 0 3px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        .unit.enemy .unit-torso {
+            border-color: #9b59b6;
+            box-shadow: 0 0 10px rgba(155, 89, 182, 0.5), 0 3px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        /* Анимация ходьбы */
+        .unit.walking .unit-leg:first-child {
+            animation: walkLeft 0.3s infinite;
+        }
+        .unit.walking .unit-leg:last-child {
+            animation: walkRight 0.3s infinite;
+        }
+        
+        @keyframes walkLeft {
+            0%, 100% { transform: rotate(-10deg); }
+            50% { transform: rotate(10deg); }
+        }
+        
+        @keyframes walkRight {
+            0%, 100% { transform: rotate(10deg); }
+            50% { transform: rotate(-10deg); }
+        }
+        
+        /* Анимация боя */
+        .unit.fighting {
+            animation: fightShake 0.15s infinite;
+        }
+        
+        .unit.fighting .unit-weapon {
+            animation: weaponSwing 0.2s infinite;
+        }
+        
+        @keyframes fightShake {
+            0%, 100% { transform: translateX(-3px); }
+            50% { transform: translateX(3px); }
+        }
+        
+        @keyframes weaponSwing {
+            0%, 100% { transform: rotate(-20deg); }
+            50% { transform: rotate(20deg); }
+        }
+        
+        /* Тень под юнитом */
+        .unit-shadow {
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 35px;
+            height: 10px;
+            background: radial-gradient(ellipse, rgba(0, 0, 0, 0.4), transparent);
+            border-radius: 50%;
+        }
+        
+        /* HP бар юнита */
+        .unit-hp {
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 6px;
+            background: #1a1a1a;
+            border-radius: 3px;
+            overflow: hidden;
+            border: 1px solid #333;
+        }
+        
+        .unit-hp-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #27ae60, #2ecc71);
+            transition: width 0.2s;
+        }
+        
+        /* Панель управления */
+        .controls {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 200px;
+            background: linear-gradient(180deg, 
+                rgba(44, 62, 80, 0.95), 
+                rgba(30, 40, 50, 0.98)
+            );
+            border-top: 4px solid #1a252f;
+            padding: 15px;
+        }
+        
+        /* Декор панели */
+        .controls::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #f1c40f, transparent);
+        }
+        
+        /* Мана */
+        .mana-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .mana-icon {
+            font-size: 28px;
+            filter: drop-shadow(0 0 8px #9b59b6);
+            animation: manaPulse 2s infinite;
+        }
+        
+        @keyframes manaPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .mana-container {
+            flex: 1;
+            height: 28px;
+            background: linear-gradient(180deg, #1a1a2e, #2c2c54);
+            border-radius: 14px;
+            overflow: hidden;
+            border: 3px solid #4a4a7a;
+            position: relative;
+            box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.5);
+        }
+        
+        .mana-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #8e44ad, #9b59b6, #a569bd);
+            transition: width 0.1s;
+            box-shadow: 0 0 20px rgba(155, 89, 182, 0.6);
+            position: relative;
+        }
+        
+        .mana-fill::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 0;
+            right: 0;
+            height: 40%;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), transparent);
+            border-radius: 10px;
+        }
+        
+        .mana-text {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: white;
+            font-weight: 800;
+            font-size: 14px;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.8);
+        }
+        
+        /* Карты */
+        .cards {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+        
+        .card {
+            width: 110px;
+            height: 130px;
+            border-radius: 15px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 
+                0 5px 15px rgba(0, 0, 0, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+        
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 50%;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.15), transparent);
+            border-radius: 15px 15px 0 0;
+        }
+        
+        .card:hover:not(.disabled) {
+            transform: translateY(-12px) scale(1.05);
+            box-shadow: 
+                0 20px 40px rgba(0, 0, 0, 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+        
+        .card:active:not(.disabled) {
+            transform: translateY(-5px) scale(0.98);
+        }
+        
+        .card.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            filter: grayscale(0.5) brightness(0.7);
+        }
+        
+        .card.rock {
+            background: linear-gradient(145deg, #7f8c8d, #5d6d7e, #4a5568);
+            border: 3px solid #95a5a6;
+        }
+        
+        .card.scissors {
+            background: linear-gradient(145deg, #e74c3c, #c0392b, #96281b);
+            border: 3px solid #ec7063;
+        }
+        
+        .card.paper {
+            background: linear-gradient(145deg, #f1c40f, #d4ac0d, #b7950b);
+            border: 3px solid #f4d03f;
+        }
+        
+        .card-icon {
+            font-size: 45px;
+            margin-bottom: 5px;
+            filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.4));
+        }
+        
+        .card-name {
+            font-size: 13px;
+            color: white;
+            text-transform: uppercase;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+        }
+        
+        .card-cost {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(145deg, #9b59b6, #8e44ad);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-weight: 800;
+            font-size: 16px;
+            border: 3px solid #d6a3ff;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+        }
+        
+        /* Эффекты урона */
+        .damage-text {
+            position: absolute;
+            font-family: 'Russo One', sans-serif;
+            font-size: 24px;
+            color: #ff4757;
+            text-shadow: 
+                0 0 10px #ff4757, 
+                2px 2px 0 #000,
+                -1px -1px 0 #000;
+            pointer-events: none;
+            animation: damageFloat 1s forwards;
+            z-index: 100;
+        }
+        
+        @keyframes damageFloat {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            50% { opacity: 1; transform: translateY(-30px) scale(1.3); }
+            100% { opacity: 0; transform: translateY(-50px) scale(0.8); }
+        }
+        
+        /* Эффект смерти - частицы */
+        .death-effect {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 100;
+        }
+        
+        .death-effect.rock { background: #7f8c8d; }
+        .death-effect.scissors { background: #e74c3c; }
+        .death-effect.paper { background: #f1c40f; }
+        
+        /* Эффект удара */
+        .hit-effect {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            pointer-events: none;
+            z-index: 100;
+            animation: hitBurst 0.3s forwards;
+        }
+        
+        .hit-effect::before,
+        .hit-effect::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+        }
+        
+        .hit-effect::before {
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.8), transparent);
+        }
+        
+        .hit-effect::after {
+            width: 60%;
+            height: 60%;
+            background: radial-gradient(circle, #f39c12, transparent);
+        }
+        
+        @keyframes hitBurst {
+            0% { transform: scale(0); opacity: 1; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+        
+        /* Пыль при ходьбе */
+        .dust {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: rgba(139, 90, 43, 0.6);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: dustFade 0.5s forwards;
+        }
+        
+        @keyframes dustFade {
+            0% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(2) translateY(-10px); }
+        }
+        
+        /* Экран победы/поражения */
+        .game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s;
+        }
+        
+        .game-over.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+        
+        .game-over h1 {
+            font-family: 'Russo One', sans-serif;
+            font-size: 52px;
+            margin-bottom: 30px;
+            text-shadow: 0 0 40px currentColor;
+            animation: victoryPulse 1s infinite;
+        }
+        
+        @keyframes victoryPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .game-over.victory h1 { color: #2ecc71; }
+        .game-over.defeat h1 { color: #e74c3c; }
+        
+        .play-again {
+            padding: 18px 50px;
+            font-size: 22px;
+            font-family: 'Russo One', sans-serif;
+            background: linear-gradient(145deg, #f1c40f, #d4ac0d);
+            color: #2c3e50;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 25px rgba(241, 196, 15, 0.5);
+            text-transform: uppercase;
+        }
+        
+        .play-again:hover {
+            transform: scale(1.1);
+            box-shadow: 0 10px 40px rgba(241, 196, 15, 0.7);
+        }
+        
+        /* Счёт */
+        .score-display {
+            position: absolute;
+            top: 8px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            font-family: 'Russo One', sans-serif;
+            font-size: 12px;
+            color: white;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.7);
+            z-index: 5;
+        }
+        
+        .enemy-label { color: #9b59b6; }
+        .player-label { color: #3498db; }
+        
+        /* Подсказка правил */
+        .rules-hint {
+            position: absolute;
+            top: 50%;
+            right: 8px;
+            transform: translateY(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 10px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            color: white;
+            text-align: center;
+            z-index: 5;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+        }
+        
+        .rules-hint div {
+            margin: 5px 0;
+            font-weight: 600;
+        }
+        
+        /* Выбор линии */
+        .lane-selector {
+            position: absolute;
+            bottom: 210px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-around;
+            padding: 0 50px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+        
+        .lane-selector.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        
+        .lane-btn {
+            width: 100px;
+            height: 55px;
+            background: linear-gradient(145deg, rgba(46, 204, 113, 0.8), rgba(39, 174, 96, 0.9));
+            border: 3px solid #58d68d;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 14px;
+            color: white;
+            font-weight: 800;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+            transition: all 0.2s;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4);
+        }
+        
+        .lane-btn:hover {
+            background: linear-gradient(145deg, rgba(46, 204, 113, 1), rgba(39, 174, 96, 1));
+            transform: scale(1.1);
+            box-shadow: 0 8px 25px rgba(46, 204, 113, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="arena">
+            <div class="score-display">
+                <span class="enemy-label">⚔️ ВРАГ</span>
+                <span class="player-label">ТЫ 🛡️</span>
+            </div>
+            
+            <div class="tower enemy">
+                <div class="tower-structure">
+                    <div class="tower-roof"></div>
+                    <div class="tower-base"></div>
+                </div>
+                <div class="tower-hp">
+                    <div class="tower-hp-fill" id="enemy-hp" style="width: 100%"></div>
+                </div>
+            </div>
+            
+            <div class="path left"></div>
+            <div class="path right"></div>
+            
+            <div class="river"></div>
+            <div class="bridge left"></div>
+            <div class="bridge right"></div>
+            
+            <div class="rules-hint">
+                <div>🪨 > ✂️</div>
+                <div>✂️ > 📜</div>
+                <div>📜 > 🪨</div>
+            </div>
+            
+            <div class="tower player">
+                <div class="tower-structure">
+                    <div class="tower-roof"></div>
+                    <div class="tower-base"></div>
+                </div>
+                <div class="tower-hp">
+                    <div class="tower-hp-fill" id="player-hp" style="width: 100%"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="lane-selector" id="lane-selector">
+            <div class="lane-btn" data-lane="0">⬅️ ЛЕВАЯ</div>
+            <div class="lane-btn" data-lane="1">ПРАВАЯ ➡️</div>
+        </div>
+        
+        <div class="controls">
+            <div class="mana-bar">
+                <span class="mana-icon">💎</span>
+                <div class="mana-container">
+                    <div class="mana-fill" id="mana-fill" style="width: 30%"></div>
+                    <span class="mana-text" id="mana-text">3/10</span>
+                </div>
+            </div>
+            
+            <div class="cards">
+                <div class="card rock" data-type="rock" data-cost="3">
+                    <span class="card-cost">3</span>
+                    <span class="card-icon">🪨</span>
+                    <span class="card-name">Камень</span>
+                </div>
+                <div class="card scissors" data-type="scissors" data-cost="3">
+                    <span class="card-cost">3</span>
+                    <span class="card-icon">✂️</span>
+                    <span class="card-name">Ножницы</span>
+                </div>
+                <div class="card paper" data-type="paper" data-cost="3">
+                    <span class="card-cost">3</span>
+                    <span class="card-icon">📜</span>
+                    <span class="card-name">Бумага</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="game-over" id="game-over">
+            <h1 id="game-over-text">ПОБЕДА!</h1>
+            <button class="play-again" onclick="restartGame()">ИГРАТЬ СНОВА</button>
+        </div>
+    </div>
+    
+    <script>
+        // Игровые константы
+        const ARENA_HEIGHT = 520;
+        const UNIT_SPEED = 1.2;
+        const MANA_REGEN = 0.03;
+        const MAX_MANA = 10;
+        const TOWER_HP = 1000;
+        const UNIT_HP = 100;
+        const UNIT_DAMAGE = 25;
+        const TOWER_DAMAGE = 50;
+        const LANE_POSITIONS = [90, 250];
+        
+        // Состояние игры
+        let gameState = {
+            mana: 3,
+            playerTowerHP: TOWER_HP,
+            enemyTowerHP: TOWER_HP,
+            units: [],
+            gameOver: false,
+            selectedCard: null,
+            lastEnemySpawn: Date.now()
+        };
+        
+        const arena = document.querySelector('.arena');
+        const manaFill = document.getElementById('mana-fill');
+        const manaText = document.getElementById('mana-text');
+        const playerHPBar = document.getElementById('player-hp');
+        const enemyHPBar = document.getElementById('enemy-hp');
+        const gameOverScreen = document.getElementById('game-over');
+        const gameOverText = document.getElementById('game-over-text');
+        const laneSelector = document.getElementById('lane-selector');
+        const cards = document.querySelectorAll('.card');
+        const laneBtns = document.querySelectorAll('.lane-btn');
+        
+        // Правила: что побеждает что
+        const beats = {
+            rock: 'scissors',
+            scissors: 'paper',
+            paper: 'rock'
+        };
+        
+        // Обработка выбора карты
+        cards.forEach(card => {
+            card.addEventListener('click', () => {
+                if (gameState.gameOver) return;
+                
+                const cost = parseInt(card.dataset.cost);
+                if (gameState.mana >= cost) {
+                    gameState.selectedCard = {
+                        type: card.dataset.type,
+                        cost: cost
+                    };
+                    laneSelector.classList.add('active');
+                    
+                    cards.forEach(c => c.style.outline = 'none');
+                    card.style.outline = '4px solid #f1c40f';
+                    card.style.outlineOffset = '2px';
+                }
+            });
+        });
+        
+        // Обработка выбора линии
+        laneBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (!gameState.selectedCard) return;
+                
+                const lane = parseInt(btn.dataset.lane);
+                spawnUnit(gameState.selectedCard.type, 'player', lane);
+                gameState.mana -= gameState.selectedCard.cost;
+                gameState.selectedCard = null;
+                laneSelector.classList.remove('active');
+                cards.forEach(c => {
+                    c.style.outline = 'none';
+                    c.style.outlineOffset = '0';
+                });
+                updateManaDisplay();
+            });
+        });
+        
+        // Клик вне селектора - отмена
+        arena.addEventListener('click', (e) => {
+            if (gameState.selectedCard && !e.target.closest('.lane-btn')) {
+                gameState.selectedCard = null;
+                laneSelector.classList.remove('active');
+                cards.forEach(c => {
+                    c.style.outline = 'none';
+                    c.style.outlineOffset = '0';
+                });
+            }
+        });
+        
+        // Создание юнита с реалистичной графикой
+        function spawnUnit(type, owner, lane) {
+            const unit = document.createElement('div');
+            unit.className = `unit ${type} ${owner} walking`;
+            unit.innerHTML = `
+                <div class="unit-shadow"></div>
+                <div class="unit-body">
+                    <div class="unit-hp">
+                        <div class="unit-hp-fill" style="width: 100%"></div>
+                    </div>
+                    <div class="unit-head"></div>
+                    <div class="unit-torso"></div>
+                    <div class="unit-weapon"></div>
+                    <div class="unit-legs">
+                        <div class="unit-leg"></div>
+                        <div class="unit-leg"></div>
+                    </div>
+                </div>
+            `;
+            
+            const x = LANE_POSITIONS[lane];
+            const y = owner === 'player' ? ARENA_HEIGHT - 120 : 110;
+            
+            unit.style.left = x + 'px';
+            unit.style.top = y + 'px';
+            
+            arena.appendChild(unit);
+            
+            const unitData = {
+                element: unit,
+                type: type,
+                owner: owner,
+                x: x,
+                y: y,
+                hp: UNIT_HP,
+                maxHp: UNIT_HP,
+                lane: lane,
+                fighting: false,
+                target: null,
+                dustTimer: 0
+            };
+            
+            gameState.units.push(unitData);
+        }
+        
+        // ИИ противника
+        function enemyAI() {
+            if (gameState.gameOver) return;
+            
+            // Спавн каждые 3 секунды
+            const now = Date.now();
+            if (now - gameState.lastEnemySpawn >= 3000) {
+                gameState.lastEnemySpawn = now;
+                
+                const types = ['rock', 'scissors', 'paper'];
+                
+                const playerUnits = gameState.units.filter(u => u.owner === 'player');
+                let chosenType;
+                
+                if (playerUnits.length > 0 && Math.random() < 0.6) {
+                    const typeCounts = { rock: 0, scissors: 0, paper: 0 };
+                    playerUnits.forEach(u => typeCounts[u.type]++);
+                    
+                    let maxType = 'rock';
+                    let maxCount = 0;
+                    for (let t in typeCounts) {
+                        if (typeCounts[t] > maxCount) {
+                            maxCount = typeCounts[t];
+                            maxType = t;
+                        }
+                    }
+                    
+                    for (let t in beats) {
+                        if (beats[t] === maxType) {
+                            chosenType = t;
+                            break;
+                        }
+                    }
+                } else {
+                    chosenType = types[Math.floor(Math.random() * types.length)];
+                }
+                
+                const lane = Math.floor(Math.random() * 2);
+                spawnUnit(chosenType, 'enemy', lane);
+            }
+        }
+        
+        // Обновление маны
+        function updateMana() {
+            if (gameState.mana < MAX_MANA) {
+                gameState.mana = Math.min(MAX_MANA, gameState.mana + MANA_REGEN);
+            }
+            updateManaDisplay();
+        }
+        
+        function updateManaDisplay() {
+            const percent = (gameState.mana / MAX_MANA) * 100;
+            manaFill.style.width = percent + '%';
+            manaText.textContent = Math.floor(gameState.mana) + '/' + MAX_MANA;
+            
+            cards.forEach(card => {
+                const cost = parseInt(card.dataset.cost);
+                if (gameState.mana >= cost) {
+                    card.classList.remove('disabled');
+                } else {
+                    card.classList.add('disabled');
+                }
+            });
+        }
+        
+        // Создание пыли при ходьбе
+        function createDust(x, y) {
+            const dust = document.createElement('div');
+            dust.className = 'dust';
+            dust.style.left = (x + 20 + Math.random() * 10) + 'px';
+            dust.style.top = (y + 55) + 'px';
+            arena.appendChild(dust);
+            setTimeout(() => dust.remove(), 500);
+        }
+        
+        // Движение юнитов
+        function moveUnits() {
+            gameState.units.forEach(unit => {
+                if (unit.fighting) return;
+                
+                const direction = unit.owner === 'player' ? -1 : 1;
+                // Враги двигаются в 9 раз медленнее
+                const speed = unit.owner === 'enemy' ? UNIT_SPEED / 9 : UNIT_SPEED;
+                unit.y += speed * direction;
+                unit.element.style.top = unit.y + 'px';
+                
+                // Пыль при ходьбе
+                unit.dustTimer++;
+                if (unit.dustTimer > 15) {
+                    unit.dustTimer = 0;
+                    createDust(unit.x, unit.y);
+                }
+                
+                // Проверка достижения башни
+                if (unit.owner === 'player' && unit.y <= 100) {
+                    attackTower(unit, 'enemy');
+                } else if (unit.owner === 'enemy' && unit.y >= ARENA_HEIGHT - 110) {
+                    attackTower(unit, 'player');
+                }
+            });
+        }
+        
+        // Атака башни
+        function attackTower(unit, towerOwner) {
+            if (towerOwner === 'enemy') {
+                gameState.enemyTowerHP -= TOWER_DAMAGE;
+                showDamage(200, 80, TOWER_DAMAGE);
+                showHitEffect(200, 80);
+                enemyHPBar.style.width = Math.max(0, (gameState.enemyTowerHP / TOWER_HP) * 100) + '%';
+                
+                if (gameState.enemyTowerHP <= 0) {
+                    endGame(true);
+                }
+            } else {
+                gameState.playerTowerHP -= TOWER_DAMAGE;
+                showDamage(200, ARENA_HEIGHT - 50, TOWER_DAMAGE);
+                showHitEffect(200, ARENA_HEIGHT - 50);
+                playerHPBar.style.width = Math.max(0, (gameState.playerTowerHP / TOWER_HP) * 100) + '%';
+                
+                if (gameState.playerTowerHP <= 0) {
+                    endGame(false);
+                }
+            }
+            
+            destroyUnit(unit);
+        }
+        
+        // Проверка столкновений
+        function checkCollisions() {
+            for (let i = 0; i < gameState.units.length; i++) {
+                for (let j = i + 1; j < gameState.units.length; j++) {
+                    const u1 = gameState.units[i];
+                    const u2 = gameState.units[j];
+                    
+                    if (u1.owner === u2.owner) continue;
+                    if (u1.lane !== u2.lane) continue;
+                    
+                    const dist = Math.abs(u1.y - u2.y);
+                    
+                    if (dist < 45) {
+                        fight(u1, u2);
+                    }
+                }
+            }
+        }
+        
+        // Бой между юнитами
+        function fight(u1, u2) {
+            u1.fighting = true;
+            u2.fighting = true;
+            u1.element.classList.remove('walking');
+            u2.element.classList.remove('walking');
+            u1.element.classList.add('fighting');
+            u2.element.classList.add('fighting');
+            
+            // Определение урона по правилам камень-ножницы-бумага
+            let damage1 = UNIT_DAMAGE; // урон по u2
+            let damage2 = UNIT_DAMAGE; // урон по u1
+            
+            if (beats[u1.type] === u2.type) {
+                // u1 побеждает u2 - мгновенное убийство
+                damage1 = u2.hp + 100; // убить с одного удара
+                damage2 = 0; // u1 не получает урона
+            } else if (beats[u2.type] === u1.type) {
+                // u2 побеждает u1 - мгновенное убийство
+                damage1 = 0; // u2 не получает урона
+                damage2 = u1.hp + 100; // убить с одного удара
+            }
+            
+            u1.hp -= damage2;
+            u2.hp -= damage1;
+            
+            // Эффект удара
+            const midX = (u1.x + u2.x) / 2 + 25;
+            const midY = (u1.y + u2.y) / 2 + 30;
+            showHitEffect(midX, midY);
+            
+            if (damage2 > 0) showDamage(u1.x + 25, u1.y, Math.round(damage2));
+            if (damage1 > 0) showDamage(u2.x + 25, u2.y, Math.round(damage1));
+            
+            // Обновление полоски здоровья
+            const hpFill1 = u1.element.querySelector('.unit-hp-fill');
+            const hpFill2 = u2.element.querySelector('.unit-hp-fill');
+            
+            hpFill1.style.width = Math.max(0, (u1.hp / u1.maxHp) * 100) + '%';
+            hpFill2.style.width = Math.max(0, (u2.hp / u2.maxHp) * 100) + '%';
+            
+            // Проверка смерти
+            if (u1.hp <= 0) {
+                destroyUnit(u1);
+            } else {
+                u1.fighting = false;
+                u1.element.classList.remove('fighting');
+                u1.element.classList.add('walking');
+            }
+            
+            if (u2.hp <= 0) {
+                destroyUnit(u2);
+            } else {
+                u2.fighting = false;
+                u2.element.classList.remove('fighting');
+                u2.element.classList.add('walking');
+            }
+        }
+        
+        // Уничтожение юнита с частицами
+        function destroyUnit(unit) {
+            // Создание частиц
+            for (let i = 0; i < 8; i++) {
+                createDeathParticle(unit.x + 25, unit.y + 30, unit.type);
+            }
+            
+            unit.element.remove();
+            const index = gameState.units.indexOf(unit);
+            if (index > -1) {
+                gameState.units.splice(index, 1);
+            }
+        }
+        
+        // Частица смерти
+        function createDeathParticle(x, y, type) {
+            const particle = document.createElement('div');
+            particle.className = `death-effect ${type}`;
+            
+            const angle = Math.random() * Math.PI * 2;
+            const distance = 30 + Math.random() * 40;
+            const endX = x + Math.cos(angle) * distance;
+            const endY = y + Math.sin(angle) * distance;
+            
+            particle.style.left = x + 'px';
+            particle.style.top = y + 'px';
+            particle.style.transition = 'all 0.4s ease-out';
+            
+            arena.appendChild(particle);
+            
+            requestAnimationFrame(() => {
+                particle.style.left = endX + 'px';
+                particle.style.top = endY + 'px';
+                particle.style.opacity = '0';
+                particle.style.transform = 'scale(0)';
+            });
+            
+            setTimeout(() => particle.remove(), 400);
+        }
+        
+        // Эффект урона
+        function showDamage(x, y, amount) {
+            const dmg = document.createElement('div');
+            dmg.className = 'damage-text';
+            dmg.textContent = '-' + amount;
+            dmg.style.left = x + 'px';
+            dmg.style.top = y + 'px';
+            arena.appendChild(dmg);
+            
+            setTimeout(() => dmg.remove(), 1000);
+        }
+        
+        // Эффект удара
+        function showHitEffect(x, y) {
+            const effect = document.createElement('div');
+            effect.className = 'hit-effect';
+            effect.style.left = (x - 20) + 'px';
+            effect.style.top = (y - 20) + 'px';
+            arena.appendChild(effect);
+            
+            setTimeout(() => effect.remove(), 300);
+        }
+        
+        // Конец игры
+        function endGame(victory) {
+            gameState.gameOver = true;
+            gameOverScreen.classList.add('show');
+            
+            if (victory) {
+                gameOverScreen.classList.add('victory');
+                gameOverScreen.classList.remove('defeat');
+                gameOverText.textContent = 'ПОБЕДА!';
+            } else {
+                gameOverScreen.classList.add('defeat');
+                gameOverScreen.classList.remove('victory');
+                gameOverText.textContent = 'ПОРАЖЕНИЕ';
+            }
+        }
+        
+        // Перезапуск игры
+        function restartGame() {
+            gameState = {
+                mana: 3,
+                playerTowerHP: TOWER_HP,
+                enemyTowerHP: TOWER_HP,
+                units: [],
+                gameOver: false,
+                selectedCard: null,
+                lastEnemySpawn: Date.now()
+            };
+            
+            document.querySelectorAll('.unit').forEach(u => u.remove());
+            
+            playerHPBar.style.width = '100%';
+            enemyHPBar.style.width = '100%';
+            gameOverScreen.classList.remove('show', 'victory', 'defeat');
+            laneSelector.classList.remove('active');
+            cards.forEach(c => {
+                c.style.outline = 'none';
+                c.style.outlineOffset = '0';
+            });
+            
+            updateManaDisplay();
+        }
+        
+        // Игровой цикл
+        function gameLoop() {
+            if (!gameState.gameOver) {
+                updateMana();
+                moveUnits();
+                checkCollisions();
+                enemyAI();
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Запуск игры
+        updateManaDisplay();
+        gameLoop();
+    </script>
+</body>
+</html>
